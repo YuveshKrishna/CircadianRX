@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CircadianRx · Evidence-Grounded Medication Safety</title>
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="workspace.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="rail" aria-label="Workspace navigation">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span><span>Circadian<span class="brand-rx">Rx</span></span></div>
+    <div class="rail-label">Workspace</div>
+  <div class="tabs" role="tablist" aria-orientation="vertical" aria-label="Sections">
+    <button class="tab active" role="tab" aria-selected="true" data-tab="agent"><i class="fas fa-comment-medical"></i><span>Review agent</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="overview"><i class="fas fa-gauge-high"></i><span>Overview</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="medications"><i class="fas fa-capsules"></i><span>My medications</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="safety"><i class="fas fa-shield-halved"></i><span>Safety report</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="schedule"><i class="fas fa-calendar-check"></i><span>Daily schedule</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="evidence"><i class="fas fa-book-medical"></i><span>Evidence &amp; settings</span></button>
+  </div>
+
+    <label class="compact-nav">Section
+      <select id="section-select" aria-label="Workspace section">
+        <option value="agent">Review agent</option><option value="overview">Overview</option>
+        <option value="medications">My medications</option><option value="safety">Safety report</option>
+        <option value="schedule">Daily schedule</option><option value="evidence">Evidence &amp; settings</option>
+      </select>
+    </label>
+    <div class="rail-foot"><i class="fas fa-flask" aria-hidden="true"></i> Educational prototype</div>
+  </aside>
+  <main class="workspace">
+    <header class="workspace-bar"><span>Workspace <span class="slash">/</span> <strong id="current-section">Review agent</strong></span>
+      <span class="session-label"><span aria-hidden="true"></span> Current session</span>
+    </header>
+    <div class="workspace-content">
+    <section class="tab-panel active" id="panel-agent" role="tabpanel">
+      <header class="review-hero">
+        <div class="hero-copy"><h1>Medication review</h1>
+          <p>Explore your medication list and prepare for a conversation with your pharmacist.</p>
+        </div>
+        <img src="assets/pharmacy-still-life.webp" width="1100" height="733" alt="" class="hero-photo">
+      </header>
+      <div class="review-grid">
+        <div class="review-main">
+          <section class="panel composer">
+            <h2><span class="tile-icon green"><i class="fas fa-comment-medical" aria-hidden="true"></i></span>Ask the review agent</h2>
+            <form id="agent-form">
+              <label class="sr-only" for="agent-question">Your medication review question</label>
+              <div class="question-box"><textarea id="agent-question" rows="2" maxlength="800" required placeholder="What should I ask my pharmacist about this list?"></textarea>
+                <div class="composer-tools">
+                  <select id="agent-mode" aria-label="Question interpreter" aria-describedby="agent-mode-note">
+                    <option value="builtin">Built-in · offline</option>
+                    <option value="ollama">Ollama · local model</option>
+                  </select>
+                  <button type="submit" class="ask-button">Ask agent <span aria-hidden="true">↑</span></button>
+                </div>
+              </div>
+              <p id="agent-mode-note" class="agent-note"></p>
+            </form>
+          </section>
+          <div id="agent-output" aria-live="polite" aria-atomic="true"></div>
+          <h2 class="action-heading">Quick checks</h2>
+          <div id="agent-examples" aria-label="Example questions">
+            <button type="button" data-question="Check this list for interactions."><span class="tile-icon amber"><i class="fas fa-shield-halved" aria-hidden="true"></i></span><span>Check interactions</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
+            <button type="button" data-question="Which medication names need verification?"><span class="tile-icon green"><i class="fas fa-list-check" aria-hidden="true"></i></span><span>Review names</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
+            <button type="button" data-question="Check for schedule conflicts."><span class="tile-icon lavender"><i class="fas fa-clock" aria-hidden="true"></i></span><span>Check schedule</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
+            <button type="button" data-question="Prepare questions for my pharmacist."><span class="tile-icon rose"><i class="fas fa-stethoscope" aria-hidden="true"></i></span><span>Prepare for a pharmacist visit</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
+          </div>
+        </div>
+        <aside class="panel list-card" aria-labelledby="list-heading">
+          <div class="list-title"><h2 id="list-heading">Current medications</h2><span id="list-count"></span></div>
+          <p id="list-kind"></p>
+          <ul id="list-preview"></ul>
+          <button id="edit-list" type="button">Edit medication list <span aria-hidden="true">→</span></button>
+        </aside>
+      </div>
+    </section>
+  <section class="tab-panel" id="panel-overview" role="tabpanel">
+    <header class="page-intro"><h1>Routine overview</h1><p>Your sleep window, scheduled events, and findings from the latest analysis.</p></header>
+    <div class="results-grid">
+      <div>
+        <div class="panel">
+          <h3><i class="fas fa-hourglass-half"></i> Circadian routine wheel</h3>
+          <div class="wheel-wrap">
+            <svg id="circadianWheel" viewBox="0 0 200 200" role="img" aria-label="24-hour routine visualization"></svg>
+          </div>
+          <div class="wheel-legend">
+            <span><span class="legend-dot" style="background:rgba(44,62,80,0.5)"></span>Reported sleep</span>
+            <span><span class="legend-dot" style="background:rgba(76,175,80,0.5)"></span>Active window</span>
+            <span><span class="legend-dot" style="background:#e67e22"></span>Prescribed schedule</span>
+          </div>
+          <p style="font-size:0.75rem;color:var(--muted);margin-top:0.7rem;text-align:center;line-height:1.5;">
+            This wheel visualizes your <em>entered routine</em>, not a direct physiological measurement of circadian phase.
+          </p>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <h3><i class="fas fa-list-check"></i> Analysis summary</h3>
+          <div id="overviewSummary">
+            <div class="empty-state">
+              <i class="fas fa-arrow-left"></i>
+              <p>Enter your medications in <strong>My medications</strong> and run analysis to see a summary here.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MEDICATIONS TAB ============ -->
+  <section class="tab-panel" id="panel-medications" role="tabpanel">
+    <header class="page-intro"><h1>My medications</h1><p>Enter each medication as it appears on your prescription, then add your routine.</p></header>
+    <div class="panel">
+      <h4><i class="fas fa-pills"></i> Medication list</h4>
+      <div class="med-header-row">
+        <span>Name</span><span>Prescription instructions (optional)</span><span>Form / strength</span><span>Notes (optional)</span><span></span>
+      </div>
+      <div class="med-list" id="medList"></div>
+      <button class="btn-add" id="addMedBtn" type="button"><i class="fas fa-plus"></i> Add medication</button>
+
+      <h4><i class="fas fa-bed"></i> Routine &amp; context</h4>
+      <div class="form-grid">
+        <div class="input-group">
+          <label for="sleep_start"><i class="fas fa-moon"></i> Sleep start (0–23)</label>
+          <input type="number" id="sleep_start" min="0" max="23" step="1" value="23" aria-describedby="err-sleep_start">
+          <span class="field-error" id="err-sleep_start"></span>
+        </div>
+        <div class="input-group">
+          <label for="sleep_end"><i class="fas fa-sun"></i> Wake up (0–23)</label>
+          <input type="number" id="sleep_end" min="0" max="23" step="1" value="7" aria-describedby="err-sleep_end">
+          <span class="field-error" id="err-sleep_end"></span>
+        </div>
+        <div class="input-group">
+          <label for="workPattern"><i class="fas fa-briefcase"></i> Work pattern</label>
+          <select id="workPattern">
+            <option value="day">Day shift</option>
+            <option value="night">Night shift</option>
+            <option value="rotating">Rotating shift</option>
+            <option value="flexible" selected>Flexible</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="age"><i class="fas fa-cake-candles"></i> Age (optional)</label>
+          <input type="number" id="age" min="1" max="120" step="1" placeholder="e.g. 42" aria-describedby="err-age">
+          <span class="field-error" id="err-age"></span>
+        </div>
+      </div>
+
+      <h4><i class="fas fa-heart-pulse"></i> Conditions you have reported</h4>
+      <div class="toggle-row" style="margin-bottom:0.5rem;">
+        <div class="toggle-item">
+          <label class="switch"><input type="checkbox" id="cond_diabetes"><span class="slider"></span></label>
+          <label for="cond_diabetes">Diabetes</label>
+        </div>
+        <div class="toggle-item">
+          <label class="switch"><input type="checkbox" id="cond_hypertension"><span class="slider"></span></label>
+          <label for="cond_hypertension">Hypertension</label>
+        </div>
+        <div class="toggle-item">
+          <label class="switch"><input type="checkbox" id="cond_cvd"><span class="slider"></span></label>
+          <label for="cond_cvd">Cardiovascular disease</label>
+        </div>
+      </div>
+      <p style="font-size:0.74rem;color:var(--muted);line-height:1.5;">
+        Conditions are used only to contextualize your routine. They are <strong>not</strong> used to recommend adding, stopping, or changing any medication.
+      </p>
+
+      <button class="analyze-btn" id="analyzeBtn" type="button">
+        <i class="fas fa-microchip"></i> Run safety &amp; timing analysis
+        <i class="fas fa-arrow-right"></i>
+      </button>
+      <div class="status-msg" id="statusMsg" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ============ SAFETY TAB ============ -->
+  <section class="tab-panel" id="panel-safety" role="tabpanel">
+    <header class="page-intro"><h1>Safety report</h1><p>Review medication identities, potential interactions, and source coverage.</p></header>
+    <div class="results-grid">
+      <div>
+        <div class="panel">
+          <h3><i class="fas fa-shield-halved"></i> Interaction screening</h3>
+          <div id="safetyReport">
+            <div class="empty-state"><i class="fas fa-shield-halved"></i><p>Run analysis to screen for known interactions.</p></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <h3><i class="fas fa-circle-info"></i> Source coverage &amp; limitations</h3>
+          <div id="coverageInfo">
+            <div class="empty-state"><i class="fas fa-book"></i><p>Coverage details appear after analysis.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCHEDULE TAB ============ -->
+  <section class="tab-panel" id="panel-schedule" role="tabpanel">
+    <header class="page-intro"><h1>Daily schedule</h1><p>Review timing, track dose status, and check for conflicts with your routine.</p></header>
+    <div class="results-grid">
+      <div>
+        <div class="panel">
+          <h3><i class="fas fa-calendar-check"></i> Today's schedule</h3>
+          <div id="scheduleView">
+            <div class="empty-state"><i class="fas fa-calendar"></i><p>Add medications with prescription instructions, then run analysis to build your schedule.</p></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <h3><i class="fas fa-triangle-exclamation"></i> Schedule conflict detector</h3>
+          <div id="conflictView">
+            <div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>Conflicts between entered constraints will be shown here.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EVIDENCE TAB ============ -->
+  <section class="tab-panel" id="panel-evidence" role="tabpanel">
+    <header class="page-intro"><h1>Evidence &amp; settings</h1><p>Inspect the records behind your report and see how your data is used.</p></header>
+    <div class="panel">
+      <h3><i class="fas fa-book-medical"></i> Evidence &amp; traceability</h3>
+      <div id="evidencePanel">
+        <div class="empty-state"><i class="fas fa-book"></i><p>Evidence records appear after analysis. Every finding links to its source.</p></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3><i class="fas fa-lock"></i> Privacy &amp; data flows</h3>
+      <div id="privacyPanel">
+        <table class="sources-table">
+          <thead><tr><th>Data</th><th>Where it goes</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Medication names (typed)</strong></td>
+              <td>RxNorm API (NIH), if you run analysis with a network connection</td>
+              <td>Used only to verify terminology. Medication names may be sent; no profile data is included.</td>
+            </tr>
+            <tr>
+              <td><strong>Sleep times, age, work pattern, conditions</strong></td>
+              <td>Your browser only</td>
+              <td>Used locally to build the routine wheel and schedule. Not transmitted.</td>
+            </tr>
+            <tr>
+              <td><strong>Dose status (taken / missed / delayed)</strong></td>
+              <td>Your browser only</td>
+              <td>Stored in memory for this session. Cleared on refresh.</td>
+            </tr>
+            <tr>
+              <td><strong>Analysis results</strong></td>
+              <td>Your browser only</td>
+              <td>Computed locally from the demonstration dataset. Not sent to any AI service.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p style="font-size:0.78rem;color:var(--muted);margin-top:0.8rem;line-height:1.55;">
+          The built-in agent runs in your browser. In Ollama mode, the question you type is sent to the local model service on this computer. The medication form and report stay in your browser. Browser storage is not encrypted medical-record storage.
+        </p>
+      </div>
+    </div>
+    <div class="panel">
+      <h3><i class="fas fa-database"></i> Data sources used</h3>
+      <table class="sources-table">
+        <thead><tr><th>Source</th><th>Purpose</th><th>Status / limitation</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>RxNorm (NIH)</strong></td>
+            <td>Medication terminology / identification</td>
+            <td>Live API. Confirms a name exists; does <em>not</em> provide comprehensive drug–drug interaction data.</td>
+          </tr>
+          <tr>
+            <td><strong>CircadianRx demo interaction dataset</strong></td>
+            <td>Demonstration drug–drug interaction screening</td>
+            <td><strong>Limited demonstration data only.</strong> Covers a small set of pairs. Not comprehensive. Not a validated clinical interaction database.</td>
+          </tr>
+          <tr>
+            <td><strong>Cited literature (per entry)</strong></td>
+            <td>Chronotherapy timing rationale</td>
+            <td>Individual citations shown per medication. Not independently verified in this prototype.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" id="resetBtn" type="button"><i class="fas fa-rotate-left"></i> Reset demo data</button>
+    </div>
+  </section>
+
+    <aside class="clinical-note" role="note">
+      <i class="fas fa-circle-info" aria-hidden="true"></i>
+      <div><strong>For educational use.</strong> This prototype checks a limited demo dataset. A clear report cannot establish that a combination is safe. Review medication changes with your pharmacist or prescriber.<span id="privacyNote"></span></div>
+    </aside>
+    </div>
+  </main>
+</div>
+<script>
+"use strict";
+
+/* ============================================================
+   CircadianRx — modular single-file prototype
+   Logical modules (see README for details):
+     Utils, DemoData, MedicationResolver, InteractionService,
+     TimingEngine, ConflictDetector, ExplanationService,
+     SchedulePlanner, UI
+   ============================================================ */
+
+/* ---------- Utils ---------- */
+const Utils = (() => {
+  function escapeHTML(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+  function normalizeName(name) {
+    return String(name).toLowerCase().replace(/[^a-z0-9]/g, "").trim();
+  }
+  function fmtHour(h) {
+    h = ((h % 24) + 24) % 24;
+    return String(Math.floor(h)).padStart(2, "0") + ":00";
+  }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  return { escapeHTML, normalizeName, fmtHour, pad2 };
+})();
+
+/* ---------- Demo data (synthetic only) ---------- */
+const DemoData = (() => {
+  // Synthetic demo patient — clearly labeled in the UI as demo data.
+  const demoMedications = [
+    { name: "warfarin", instructions: "Take once daily in the evening as prescribed", form: "tablet 5 mg", notes: "Demo data" },
+    { name: "aspirin", instructions: "Take once daily with food", form: "tablet 81 mg", notes: "Demo data" },
+    { name: "atorvastatin", instructions: "Take once daily in the evening", form: "tablet 20 mg", notes: "Demo data" },
+    { name: "metformin", instructions: "Take twice daily with meals", form: "tablet 500 mg", notes: "Demo data" }
+  ];
+  const demoSleepStart = 23;
+  const demoSleepEnd = 7;
+
+  // Demonstration interaction dataset — explicitly limited.
+  // Schema: pair of normalized active ingredients + source metadata.
+  const demoInteractions = [
+    {
+      id: "warfarin-aspirin",
+      a: "warfarin",
+      b: "aspirin",
+      severity: "severe",
+      label: "Severe",
+      title: "Warfarin + Aspirin — increased bleeding risk",
+      mechanism: "Aspirin's antiplatelet effect combines with warfarin's anticoagulant effect, increasing risk of serious bleeding (including GI and intracranial).",
+      sourceName: "Demo dataset — illustrative, not a validated clinical interaction database",
+      sourceRef: "Demo entry warfarin-aspirin",
+      sourceUrl: null,
+      nextStep: "Do not change or stop either medicine. Contact your prescriber or pharmacist to review this combination.",
+      limitations: "This is demonstration data only and does not represent comprehensive screening."
+    },
+    {
+      id: "atorvastatin-macrolide",
+      a: "atorvastatin",
+      b: "clarithromycin",
+      severity: "severe",
+      label: "Severe",
+      title: "Atorvastatin + Clarithromycin — myopathy risk",
+      mechanism: "Clarithromycin inhibits CYP3A4, which can raise atorvastatin exposure and increase the risk of muscle injury.",
+      sourceName: "Demo dataset — illustrative, not a validated clinical interaction database",
+      sourceRef: "Demo entry atorvastatin-macrolide",
+      sourceUrl: null,
+      nextStep: "If you take both, ask your prescriber or pharmacist to review the combination before making any changes.",
+      limitations: "Demonstration data only."
+    },
+    {
+      id: "ibuprofen-aspirin",
+      a: "ibuprofen",
+      b: "aspirin",
+      severity: "moderate",
+      label: "Moderate",
+      title: "Ibuprofen + Low-dose aspirin — possible reduced cardioprotection",
+      mechanism: "Ibuprofen taken close to low-dose aspirin may compete at COX-1 and reduce aspirin's antiplatelet effect.",
+      sourceName: "Demo dataset — illustrative",
+      sourceRef: "Demo entry ibuprofen-aspirin",
+      sourceUrl: null,
+      nextStep: "Ask a pharmacist about spacing these doses and whether this matters for your prescription.",
+      limitations: "Demonstration data only; timing interaction may not apply to every formulation."
+    }
+  ];
+
+  // Generic-name aliases for demonstration matching only.
+  // Brand -> generic mapping is intentionally limited; only verified common generics included.
+  const aliasMap = {
+    coumadin: "warfarin",
+    glucophage: "metformin",
+    lipitor: "atorvastatin",
+    norvasc: "amlodipine",
+    biaxin: "clarithromycin",
+    advil: "ibuprofen",
+    motrin: "ibuprofen",
+    "acetylsalicylic acid": "aspirin"
+  };
+
+  return { demoMedications, demoSleepStart, demoSleepEnd, demoInteractions, aliasMap };
+})();
+
+/* ---------- Evidence repository (timing considerations) ---------- */
+/* Only entries with a stated source are used for "evidence-supported
+   timing consideration". Anything else is "insufficient evidence".      */
+const EvidenceRepository = (() => {
+  const records = [
+    {
+      match: ["atorvastatin", "simvastatin", "pravastatin", "rosuvastatin"],
+      label: "statin (HMG-CoA reductase inhibitor)",
+      consideration: "Evening dosing has been studied for some statins because cholesterol synthesis has a circadian peak.",
+      sourceName: "Illustrative chronotherapy note (demo)",
+      sourceRef: "Demo evidence record — statin timing",
+      sourceUrl: null,
+      verification: "demo",
+      limitations: "Chronotherapy evidence varies by statin and formulation. Not individualized."
+    },
+    {
+      match: ["prednisone", "prednisolone"],
+      label: "systemic corticosteroid",
+      consideration: "Morning dosing is often aligned with the natural cortisol rhythm in some indications.",
+      sourceName: "Illustrative chronotherapy note (demo)",
+      sourceRef: "Demo evidence record — corticosteroid timing",
+      sourceUrl: null,
+      verification: "demo",
+      limitations: "Applies to some indications only; prescribed schedule always takes priority."
+    }
+  ];
+
+  function lookup(normalizedName) {
+    for (const r of records) {
+      if (r.match.includes(normalizedName)) return r;
+    }
+    return null;
+  }
+  function all() { return records.slice(); }
+  return { lookup, all };
+})();
+
+/* ---------- MedicationResolver ---------- */
+const MedicationResolver = (() => {
+  const RXNORM_BASE = "https://rxnav.nlm.nih.gov/REST";
+  const TIMEOUT_MS = 6000;
+
+  async function fetchWithTimeout(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function rxnormLookup(name) {
+    const rxcuiJson = await fetchWithTimeout(
+      RXNORM_BASE + "/rxcui.json?name=" + encodeURIComponent(name)
+    );
+    const rxcui = rxcuiJson?.idGroup?.rxnormId?.[0];
+    if (!rxcui) return { status: "unmatched" };
+    const propJson = await fetchWithTimeout(
+      RXNORM_BASE + "/rxcui/" + encodeURIComponent(rxcui) + "/properties.json"
+    );
+    const props = propJson?.properties;
+    return {
+      status: "matched",
+      rxcui,
+      canonical: props?.name || null,
+      synonym: props?.synonym || null
+    };
+  }
+
+  /**
+   * Resolve one medication entry. Never invents timing.
+   * Returns identity with verification status and source.
+   */
+  async function resolve(entry) {
+    const raw = entry.name.trim();
+    const normalized = Utils.normalizeName(raw);
+    const aliasTarget = Object.hasOwn(DemoData.aliasMap, raw.toLowerCase()) ? DemoData.aliasMap[raw.toLowerCase()] : null;
+    const aliasNormalized = aliasTarget ? Utils.normalizeName(aliasTarget) : null;
+
+    // 1) Demo alias match (brand -> generic) — verified within demo dataset
+    if (aliasNormalized) {
+      return {
+        raw,
+        normalized: aliasNormalized,
+        activeIngredient: aliasTarget,
+        canonical: aliasTarget,
+        identityStatus: "verified",
+        identitySource: "Demo alias map (limited)",
+        rxnorm: null,
+        entry
+      };
+    }
+
+    // 2) RxNorm terminology lookup
+    let rx = null;
+    let rxError = null;
+    try {
+      rx = await rxnormLookup(raw);
+    } catch (e) {
+      rxError = (e && e.name === "AbortError") ? "timeout" : "network error";
+    }
+
+    if (rx && rx.status === "matched") {
+      return {
+        raw,
+        normalized: Utils.normalizeName(rx.canonical || raw),
+        activeIngredient: null, // not independently established by terminology lookup
+        canonical: rx.canonical,
+        identityStatus: "verified",
+        identitySource: "RxNorm (terminology only)",
+        rxnorm: rx,
+        entry
+      };
+    }
+    if (rx && rx.status === "unmatched") {
+      return {
+        raw,
+        normalized,
+        activeIngredient: null,
+        canonical: null,
+        identityStatus: "unknown",
+        identitySource: "RxNorm returned no match",
+        rxnorm: null,
+        entry
+      };
+    }
+    // RxNorm failure — cannot verify. Do NOT fabricate a match.
+    return {
+      raw,
+      normalized,
+      activeIngredient: null,
+      canonical: null,
+      identityStatus: "unavailable",
+      identitySource: rxError ? ("RxNorm unavailable: " + rxError) : "RxNorm unavailable",
+      rxnorm: null,
+      entry
+    };
+  }
+
+  return { resolve };
+})();
+
+/* ---------- InteractionService ---------- */
+const InteractionService = (() => {
+  /**
+   * Screen resolved medications against the limited demo dataset.
+   * Never reports "safe"; reports findings and explicit "no finding returned".
+   */
+  function screen(resolvedMeds) {
+    const findings = [];
+    const unmatched = [];
+    const normalizedSet = new Map(); // normalized -> display raw
+    resolvedMeds.forEach(m => {
+      if (m.normalized) normalizedSet.set(m.normalized, m.raw);
+    });
+
+    // duplicate detection (by active ingredient where known, else normalized name)
+    const seen = new Map();
+    resolvedMeds.forEach(m => {
+      const key = m.activeIngredient ? m.activeIngredient : m.normalized;
+      if (!key) return;
+      if (seen.has(key)) {
+        findings.push({
+          type: "duplicate",
+          entries: [seen.get(key), m.raw],
+          severity: "info",
+          label: "Duplicate",
+          title: "Possible duplicate entry",
+          detail: "Two entries appear to refer to the same medication (\"" +
+                  Utils.escapeHTML(seen.get(key)) + "\" and \"" + Utils.escapeHTML(m.raw) + "\").",
+          mechanism: "Duplicate entries can happen when a brand and its generic are both listed.",
+          sourceName: "Local check (demo)",
+          sourceRef: "Duplicate-name check",
+          sourceUrl: null,
+          nextStep: "Confirm with your prescriber or pharmacist that these are not duplicates before acting.",
+          limitations: "Only matches exact normalized names or verified aliases; may miss other synonyms."
+        });
+      } else {
+        seen.set(key, m.raw);
+      }
+    });
+
+    // demo pair screening
+    DemoData.demoInteractions.forEach(rule => {
+      const hasA = normalizedSet.has(rule.a);
+      const hasB = normalizedSet.has(rule.b);
+      if (hasA && hasB) {
+        findings.push({ type: "interaction", ...rule });
+      }
+    });
+
+    // Track which medications are truly unmatched / unavailable
+    resolvedMeds.forEach(m => {
+      if (m.identityStatus === "unknown" || m.identityStatus === "unavailable") {
+        unmatched.push(m);
+      }
+    });
+
+    return {
+      findings,
+      unmatched,
+      datasetSize: DemoData.demoInteractions.length,
+      checkedPairs: normalizedSet.size
+    };
+  }
+  return { screen };
+})();
+
+/* ---------- TimingEngine ---------- */
+const TimingEngine = (() => {
+  /**
+   * Classify a medication's timing into one of three states:
+   *  - evidence-supported timing consideration
+   *  - routine organization only
+   *  - insufficient evidence
+   * Prescribed instructions, if entered, always win and are preserved verbatim.
+   */
+  function classify(med) {
+    const entry = med.entry;
+    const hasInstructions = entry.instructions && entry.instructions.trim().length > 0;
+
+    if (hasInstructions) {
+      return {
+        state: "prescribed",
+        label: "Prescribed schedule",
+        detail: "Your entered instruction is preserved exactly: \"" +
+                Utils.escapeHTML(entry.instructions) + "\"",
+        evidence: null,
+        note: "The app will help place this instruction into your routine but will not change it."
+      };
+    }
+
+    // No instruction — only offer an evidence-supported consideration if it exists
+    const ev = EvidenceRepository.lookup(med.normalized);
+    if (ev) {
+      return {
+        state: "evidence",
+        label: "Evidence-supported timing consideration",
+        detail: ev.consideration,
+        evidence: ev,
+        note: "This is a general consideration from a limited demonstration record, not an individualized prescription."
+      };
+    }
+
+    // Insufficient evidence — do NOT invent midday default
+    return {
+      state: "insufficient",
+      label: "Insufficient evidence to personalize timing",
+      detail: "No verified prescription instruction was entered, and no reliable timing consideration is available for this medication in the current demonstration dataset.",
+      evidence: null,
+      note: "Check your medication's official instructions or ask your pharmacist. This app will not guess a time."
+    };
+  }
+  return { classify };
+})();
+
+/* ---------- SchedulePlanner ---------- */
+const SchedulePlanner = (() => {
+  /**
+   * Build a routine-aware schedule WITHOUT changing prescriptions.
+   * Only uses explicit prescription instructions or, for evidence-only meds,
+   * clearly labeled illustrative placement outside the sleep window.
+   */
+  function build(resolvedMeds, timingResults, sleepStart, sleepEnd) {
+    const events = [];
+    const sleepSpansMidnight = sleepStart > sleepEnd;
+
+    // Helper: is hour inside sleep window?
+    function inSleep(h) {
+      if (sleepSpansMidnight) return h >= sleepStart || h < sleepEnd;
+      return h >= sleepStart && h < sleepEnd;
+    }
+
+    function firstActiveHour(start) {
+      let h = start;
+      for (let i = 0; i < 24; i++) {
+        if (!inSleep(h)) return h;
+        h = (h + 1) % 24;
+      }
+      return start;
+    }
+
+    resolvedMeds.forEach((med, idx) => {
+      const t = timingResults[idx];
+      const hasInstr = med.entry.instructions && med.entry.instructions.trim().length > 0;
+
+      if (hasInstr) {
+        // Attempt to extract a time hint from instructions (best-effort, clearly flagged)
+        const parsed = parseInstructionTime(med.entry.instructions);
+        events.push({
+          medRaw: med.raw,
+          hour: parsed.hour,
+          timeLabel: parsed.hour != null ? Utils.fmtHour(parsed.hour) : "Time not specified in instruction",
+          origin: "prescribed",
+          originLabel: "Prescribed (user-entered)",
+          status: "upcoming",
+          statusUpdated: null,
+          constraintNote: parsed.note
+        });
+      } else if (t.state === "evidence") {
+        // Clearly labeled illustrative placement — not a prescription
+        const h = firstActiveHour(sleepEnd);
+        events.push({
+          medRaw: med.raw,
+          hour: h,
+          timeLabel: Utils.fmtHour(h),
+          origin: "illustrative",
+          originLabel: "Illustrative placement (not a prescription)",
+          status: "upcoming",
+          statusUpdated: null,
+          constraintNote: "This is an illustrative placeholder to show in the routine; it is not medical advice."
+        });
+      } else {
+        // Insufficient evidence — no event time invented
+        events.push({
+          medRaw: med.raw,
+          hour: null,
+          timeLabel: "—",
+          origin: "unspecified",
+          originLabel: "No time available",
+          status: "unavailable",
+          statusUpdated: null,
+          constraintNote: "No timing invented because evidence is insufficient."
+        });
+      }
+    });
+
+    events.sort((a, b) => {
+      if (a.hour == null) return 1;
+      if (b.hour == null) return -1;
+      return a.hour - b.hour;
+    });
+    return events;
+  }
+
+  function parseInstructionTime(text) {
+    const lower = text.toLowerCase();
+    // "morning" / "evening" / "night" / "bedtime" style
+    if (/\bmorning\b/.test(lower)) return { hour: 8, note: "Extracted from text: \"morning\"." };
+    if (/\bevening\b/.test(lower)) return { hour: 20, note: "Extracted from text: \"evening\"." };
+    if (/\bbedtime\b/.test(lower) || /\bat night\b/.test(lower)) return { hour: 22, note: "Extracted from text: \"bedtime/night\"." };
+    if (/\bnoon\b/.test(lower) || /\bmidday\b/.test(lower)) return { hour: 12, note: "Extracted from text: \"noon\"." };
+    // explicit HH:MM
+    const m = text.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
+    if (m) {
+      return { hour: parseInt(m[1], 10), note: "Extracted explicit time from instruction." };
+    }
+    // "once daily" etc. — no time
+    return { hour: null, note: "No clear clock time in the instruction text." };
+  }
+
+  return { build };
+})();
+
+/* ---------- ConflictDetector ---------- */
+const ConflictDetector = (() => {
+  /**
+   * Deterministic check of explicit, user-entered constraints.
+   * Never changes the prescription. A scheduling conflict is NOT the same
+   * as a clinical drug interaction and is labeled separately.
+   */
+  function detect(events, sleepStart, sleepEnd) {
+    const conflicts = [];
+    // Check: an event placed inside the reported sleep window when the user asked to avoid reminders during sleep.
+    // We treat reported sleep as an explicit preference if an event is inside it.
+    function inSleep(h) {
+      if (h == null) return false;
+      const spans = sleepStart > sleepEnd;
+      if (spans) return h >= sleepStart || h < sleepEnd;
+      return h >= sleepStart && h < sleepEnd;
+    }
+    events.forEach(ev => {
+      if (ev.hour == null) return;
+      if (inSleep(ev.hour)) {
+        conflicts.push({
+          severity: "low",
+          title: "Scheduled event falls inside your reported sleep window",
+          detail: "\"" + Utils.escapeHTML(ev.medRaw) + "\" is scheduled at " + Utils.fmtHour(ev.hour) +
+                  ", which is inside your entered sleep window (" + Utils.fmtHour(sleepStart) + "–" + Utils.fmtHour(sleepEnd) + ").",
+          constraint: "User-entered sleep window.",
+          nextStep: "If you wish to avoid reminders during sleep, adjust the reminder preference — but do not change the medication schedule without professional guidance."
+        });
+      }
+    });
+
+    // Example of explicit interval-style constraint:
+    // If two prescribed events for the SAME medication are less than 4 hours apart, flag for review.
+    const byMed = new Map();
+    events.forEach(ev => {
+      if (ev.hour == null || ev.origin !== "prescribed") return;
+      const key = ev.medRaw.toLowerCase();
+      if (!byMed.has(key)) byMed.set(key, []);
+      byMed.get(key).push(ev);
+    });
+    byMed.forEach((list, med) => {
+      for (let i = 1; i < list.length; i++) {
+        let gap = list[i].hour - list[i - 1].hour;
+        if (gap < 0) gap += 24;
+        if (gap > 0 && gap < 4) {
+          conflicts.push({
+            severity: "high",
+            title: "Two prescribed events for the same medication are less than 4 hours apart",
+            detail: "For \"" + Utils.escapeHTML(med) + "\", events at " + Utils.fmtHour(list[i - 1].hour) +
+                    " and " + Utils.fmtHour(list[i].hour) + " are only " + gap + " hour(s) apart.",
+            constraint: "Illustrative local minimum-interval check (4h) — not a validated clinical rule.",
+            nextStep: "Confirm the intended schedule with your prescriber or pharmacist. Do not change the prescription independently."
+          });
+        }
+      }
+    });
+
+    return conflicts;
+  }
+  return { detect };
+})();
+
+/* ---------- ExplanationService ---------- */
+const ExplanationService = (() => {
+  /**
+   * Build evidence-linked explanations for findings that were already
+   * established by the rules engine. Never invents new clinical findings.
+   */
+  function buildSummary(resolvedMeds, timingResults, safety, conflicts, context) {
+    const items = [];
+
+    items.push({
+      icon: "fa-bed",
+      title: "Routine context",
+      text: "Reported sleep window: " + Utils.fmtHour(context.sleepStart) + "–" + Utils.fmtHour(context.sleepEnd) +
+            ". Work pattern: " + Utils.escapeHTML(context.workPattern) + ". " +
+            "This is user-reported routine context, not a physiological circadian-phase measurement."
+    });
+
+    const verified = resolvedMeds.filter(m => m.identityStatus === "verified").length;
+    const unknown = resolvedMeds.filter(m => m.identityStatus === "unknown" || m.identityStatus === "unavailable").length;
+    items.push({
+      icon: "fa-database",
+      title: "Medication identification",
+      text: verified + " of " + resolvedMeds.length + " entries identified via RxNorm or a verified demo alias; " +
+            unknown + " entr" + (unknown === 1 ? "y" : "ies") + " could not be verified. " +
+            "RxNorm confirms terminology, not interactions or dosing safety."
+    });
+
+    if (safety.findings.length > 0) {
+      const severe = safety.findings.filter(f => f.severity === "severe").length;
+      const moderate = safety.findings.filter(f => f.severity === "moderate").length;
+      items.push({
+        icon: "fa-shield-halved",
+        title: "Safety findings",
+        text: severe + " severe and " + moderate + " moderate finding(s) in the limited demonstration dataset. " +
+              "Each finding links to its source below. Absence of findings does not mean a combination is safe."
+      });
+    } else {
+      items.push({
+        icon: "fa-shield-halved",
+        title: "Safety screening",
+        text: "No interaction was detected in the limited demonstration dataset. " +
+              "This does not mean your medications are safe together. The demo dataset is not comprehensive."
+      });
+    }
+
+    const evCount = timingResults.filter(t => t.state === "evidence").length;
+    const insuffCount = timingResults.filter(t => t.state === "insufficient").length;
+    const prescribedCount = timingResults.filter(t => t.state === "prescribed").length;
+    items.push({
+      icon: "fa-hourglass-half",
+      title: "Timing classification",
+      text: prescribedCount + " prescribed schedule(s) preserved; " +
+            evCount + " evidence-supported consideration(s) from a limited demo record; " +
+            insuffCount + " entr" + (insuffCount === 1 ? "y" : "ies") + " with insufficient evidence for personalized timing (no time invented)."
+    });
+
+    if (conflicts.length > 0) {
+      items.push({
+        icon: "fa-triangle-exclamation",
+        title: "Schedule conflicts",
+        text: conflicts.length + " scheduling conflict(s) detected against explicit user-entered constraints. " +
+              "These are scheduling conflicts, not clinical drug interactions."
+      });
+    }
+
+    items.push({
+      icon: "fa-stethoscope",
+      title: "Next steps",
+      text: "Review findings with your prescriber or pharmacist. Do not start, stop, or change a prescribed medicine based on this tool."
+    });
+
+    return items;
+  }
+  return { buildSummary };
+})();
+
+/* ============================================================
+   UI
+   ============================================================ */
+const UI = (() => {
+  const state = {
+    meds: [],
+    resolved: [],
+    timing: [],
+    safety: null,
+    events: [],
+    conflicts: [],
+    doseStatus: new Map(),
+    lastRun: null
+  };
+
+  /* ---------- medication list editor ---------- */
+  function renderMedList() {
+    const wrap = document.getElementById("medList");
+    wrap.innerHTML = "";
+    if (state.meds.length === 0) {
+      state.meds.push({ name: "", instructions: "", form: "", notes: "" });
+    }
+    state.meds.forEach((med, idx) => {
+      const row = document.createElement("div");
+      row.className = "med-row";
+      row.innerHTML =
+        '<input type="text" data-idx="' + idx + '" data-field="name" placeholder="e.g. warfarin" value="' + Utils.escapeHTML(med.name) + '" aria-label="Medication name ' + (idx + 1) + '">' +
+        '<input type="text" data-idx="' + idx + '" data-field="instructions" placeholder="e.g. Take once daily in the evening" value="' + Utils.escapeHTML(med.instructions) + '" aria-label="Prescription instructions ' + (idx + 1) + '">' +
+        '<input type="text" data-idx="' + idx + '" data-field="form" placeholder="e.g. tablet 5 mg" value="' + Utils.escapeHTML(med.form) + '" aria-label="Form and strength ' + (idx + 1) + '">' +
+        '<input type="text" data-idx="' + idx + '" data-field="notes" placeholder="Notes" value="' + Utils.escapeHTML(med.notes) + '" aria-label="Notes ' + (idx + 1) + '">' +
+        '<button class="btn-remove" type="button" aria-label="Remove medication ' + (idx + 1) + '"><i class="fas fa-trash"></i></button>';
+      const fieldLabels = { name: "Name", instructions: "Prescription instructions", form: "Form / strength", notes: "Notes" };
+      row.querySelectorAll("input").forEach(inp => {
+        const label = document.createElement("label");
+        const caption = document.createElement("span");
+        caption.textContent = fieldLabels[inp.dataset.field];
+        label.className = "med-field";
+        inp.replaceWith(label);
+        label.append(caption, inp);
+        inp.addEventListener("input", e => {
+          const i = parseInt(e.target.getAttribute("data-idx"), 10);
+          const field = e.target.getAttribute("data-field");
+          state.meds[i][field] = e.target.value;
+          renderListPreview();
+          e.target.classList.remove("invalid");
+        });
+      });
+      row.querySelector(".btn-remove").addEventListener("click", () => {
+        state.meds.splice(idx, 1);
+        renderMedList();
+      });
+      wrap.appendChild(row);
+    });
+    renderListPreview();
+  }
+
+  function renderListPreview() {
+    const entries = state.meds.filter(m => m.name.trim());
+    const preview = document.getElementById("list-preview");
+    document.getElementById("list-count").textContent = entries.length;
+    const isDemo = entries.length === DemoData.demoMedications.length &&
+      entries.every((m, i) => ["name", "instructions", "form", "notes"].every(key => m[key] === DemoData.demoMedications[i][key]));
+    document.getElementById("list-kind").textContent = isDemo ? "Demo list" : entries.length ? "Your entries" : "Your list is empty";
+    preview.replaceChildren(...entries.map(m => {
+      const row = document.createElement("li");
+      const icon = document.createElement("span");
+      icon.className = "capsule";
+      icon.setAttribute("aria-hidden", "true");
+      const text = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = m.name;
+      text.append(name);
+      if (m.form.trim()) {
+        const form = document.createElement("small");
+        form.textContent = m.form;
+        text.append(form);
+      }
+      row.append(icon, text);
+      return row;
+    }));
+  }
+
+  function addMed() {
+    state.meds.push({ name: "", instructions: "", form: "", notes: "" });
+    renderMedList();
+  }
+
+  function readMedsFromDOM() {
+    const rows = document.querySelectorAll("#medList .med-row");
+    state.meds = Array.from(rows).map(row => {
+      const get = f => {
+        const inp = row.querySelector('input[data-field="' + f + '"]');
+        return inp ? inp.value.trim() : "";
+      };
+      return {
+        name: get("name"),
+        instructions: get("instructions"),
+        form: get("form"),
+        notes: get("notes")
+      };
+    });
+  }
+
+  /* ---------- input validation ---------- */
+  function validateNumberInput(id, min, max, required) {
+    const el = document.getElementById(id);
+    const errEl = document.getElementById("err-" + id);
+    const raw = el.value.trim();
+    el.classList.remove("invalid");
+    if (errEl) { errEl.textContent = ""; errEl.classList.remove("visible"); }
+    if (raw === "") {
+      if (required) {
+        el.classList.add("invalid");
+        if (errEl) { errEl.textContent = "This field is required."; errEl.classList.add("visible"); }
+        return { ok: false };
+      }
+      return { ok: true, value: null };
+    }
+    const n = parseInt(raw, 10);
+    if (isNaN(n) || !isFinite(n) || String(n) !== raw.replace(/^0+(?=\d)/, "") && String(n) !== raw) {
+      // allow simple numeric only
+      if (!/^\d+$/.test(raw)) {
+        el.classList.add("invalid");
+        if (errEl) { errEl.textContent = "Enter a whole number."; errEl.classList.add("visible"); }
+        return { ok: false };
+      }
+    }
+    if (n < min || n > max) {
+      el.classList.add("invalid");
+      if (errEl) { errEl.textContent = "Enter a value between " + min + " and " + max + "."; errEl.classList.add("visible"); }
+      return { ok: false };
+    }
+    return { ok: true, value: n };
+  }
+
+  /* ---------- wheel ---------- */
+  function drawWheel(sleepStart, sleepEnd, events) {
+    const svg = document.getElementById("circadianWheel");
+    svg.innerHTML = "";
+    const NS = "http://www.w3.org/2000/svg";
+    const CX = 100, CY = 100, R_OUT = 86, R_IN = 54;
+    const make = (tag, attrs) => {
+      const el = document.createElementNS(NS, tag);
+      for (const k in attrs) el.setAttribute(k, attrs[k]);
+      return el;
+    };
+    const polar = (deg, radius) => {
+      const rad = ((deg - 90) * Math.PI) / 180;
+      return [CX + radius * Math.cos(rad), CY + radius * Math.sin(rad)];
+    };
+    const sector = (startDeg, endDeg, rIn, rOut) => {
+      const [x1, y1] = polar(startDeg, rOut);
+      const [x2, y2] = polar(endDeg, rOut);
+      const [x3, y3] = polar(endDeg, rIn);
+      const [x4, y4] = polar(startDeg, rIn);
+      const large = (endDeg - startDeg) > 180 ? 1 : 0;
+      return "M " + x1 + " " + y1 +
+             " A " + rOut + " " + rOut + " 0 " + large + " 1 " + x2 + " " + y2 +
+             " L " + x3 + " " + y3 +
+             " A " + rIn + " " + rIn + " 0 " + large + " 0 " + x4 + " " + y4 + " Z";
+    };
+
+    svg.appendChild(make("circle", { cx: CX, cy: CY, r: R_OUT + 6, class: "wheel-bg" }));
+
+    // Sleep span (handles crossing midnight)
+    let span = (sleepEnd - sleepStart + 24) % 24;
+    if (span === 0) span = 24;
+    const s0 = sleepStart * 15;
+    const s1 = s0 + span * 15;
+    const sleepPath = make("path", { d: sector(s0, s1, R_IN, R_OUT), class: "wheel-sleep" });
+    svg.appendChild(sleepPath);
+    const activePath = make("path", { d: sector(s1, s0 + 360, R_IN, R_OUT), class: "wheel-active" });
+    svg.appendChild(activePath);
+
+    // Ticks + labels
+    for (let h = 0; h < 24; h++) {
+      const a = h * 15;
+      const [x1, y1] = polar(a, R_OUT);
+      const [x2, y2] = polar(a, R_OUT - (h % 6 === 0 ? 8 : 4));
+      svg.appendChild(make("line", { x1, y1, x2, y2, class: "wheel-tick", "stroke-width": h % 6 === 0 ? 1.4 : 0.8 }));
+      if (h % 3 === 0) {
+        const [lx, ly] = polar(a, R_OUT - 16);
+        const t = make("text", { x: lx, y: ly + 2.5, class: "wheel-hour-label", "text-anchor": "middle" });
+        t.textContent = h;
+        svg.appendChild(t);
+      }
+    }
+
+    // Center
+    svg.appendChild(make("circle", { cx: CX, cy: CY, r: 20, fill: "#1e2a3a" }));
+    const ct = make("text", { x: CX, y: CY + 4, "text-anchor": "middle", "font-size": "9", "font-weight": "700", fill: "white", "font-family": "Inter" });
+    ct.textContent = "24h";
+    svg.appendChild(ct);
+
+    // Events with overlap handling
+    const buckets = new Map();
+    const placed = [];
+    events.forEach(ev => {
+      if (ev.hour == null) return;
+      const baseAngle = ev.hour * 15;
+      const key = Math.round(baseAngle / 12);
+      const count = buckets.get(key) || 0;
+      buckets.set(key, count + 1);
+      const offset = count * 7;
+      placed.push({ ev, angle: baseAngle + offset });
+    });
+
+    placed.forEach(({ ev, angle }) => {
+      const [mx, my] = polar(angle, R_OUT - 14);
+      const color = ev.origin === "prescribed" ? "#e67e22" : (ev.origin === "illustrative" ? "#5b8def" : "#b0bec5");
+      svg.appendChild(make("circle", { cx: mx, cy: my, r: 6.5, class: "wheel-marker-ring", stroke: color, "stroke-width": 2.5 }));
+      const dot = make("text", { x: mx, y: my + 2.5, "text-anchor": "middle", "font-size": "7", "font-weight": "700", fill: color });
+      dot.textContent = "●";
+      svg.appendChild(dot);
+      const [lx, ly] = polar(angle, R_OUT + 15);
+      const lbl = make("text", { x: lx, y: ly + 2, "text-anchor": "middle", "font-size": "5.5", "font-weight": "700", fill: color, "font-family": "Inter" });
+      lbl.textContent = ev.medRaw.slice(0, 8);
+      svg.appendChild(lbl);
+    });
+  }
+
+  /* ---------- status badge helper ---------- */
+  function statusBadge(status) {
+    const map = {
+      verified: { cls: "sb-verified", label: "Verified" },
+      unknown: { cls: "sb-unknown", label: "Unknown" },
+      unavailable: { cls: "sb-unavailable", label: "Unavailable" },
+      evidence: { cls: "sb-info", label: "Evidence consideration" },
+      prescribed: { cls: "sb-verified", label: "Prescribed" },
+      insufficient: { cls: "sb-unknown", label: "Insufficient evidence" },
+      possible: { cls: "sb-possible", label: "Possible" }
+    };
+    const m = map[status] || { cls: "sb-info", label: status };
+    return '<span class="status-badge ' + m.cls + '">' + Utils.escapeHTML(m.label) + '</span>';
+  }
+
+  /* ---------- render safety ---------- */
+  function renderSafety(safety, resolvedMeds) {
+    const el = document.getElementById("safetyReport");
+    const parts = [];
+
+    // Identity table
+    parts.push('<h4 style="margin-top:0"><i class="fas fa-id-card"></i> Medication identity</h4>');
+    if (resolvedMeds.length === 0) {
+      parts.push('<div class="empty-state"><p>No medications entered.</p></div>');
+    } else {
+      resolvedMeds.forEach(m => {
+        parts.push(
+          '<div class="med-item">' +
+            '<div class="med-item-head">' +
+              '<div class="med-item-icon"><i class="fas fa-pill"></i></div>' +
+              '<div class="med-item-body">' +
+                '<div class="med-item-name">' + Utils.escapeHTML(m.raw) + ' ' + statusBadge(m.identityStatus) + '</div>' +
+                '<div class="med-meta">' +
+                  (m.canonical ? 'Canonical: ' + Utils.escapeHTML(m.canonical) + ' · ' : '') +
+                  (m.entry.form ? Utils.escapeHTML(m.entry.form) : '') +
+                '</div>' +
+                '<div class="med-source">Source: ' + Utils.escapeHTML(m.identitySource) + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      });
+    }
+
+    // Findings
+    parts.push('<h4><i class="fas fa-shield-halved"></i> Findings</h4>');
+    if (safety.findings.length === 0) {
+      parts.push(
+        '<div class="finding sev-none">' +
+          '<div class="finding-head">' +
+            '<span class="status-badge sb-unavailable">No finding returned</span>' +
+          '</div>' +
+          '<div class="finding-title">No interaction detected in the demonstration dataset checked.</div>' +
+          '<div class="finding-detail">This does <strong>not</strong> mean your combination is safe. The demonstration dataset is limited and is not a comprehensive interaction database.</div>' +
+          '<div class="finding-source">' +
+            '<i class="fas fa-database"></i> Dataset: demonstration dataset · ' + safety.datasetSize + ' pair rule(s) · ' + safety.checkedPairs + ' medication(s) checked' +
+          '</div>' +
+          '<div class="finding-next"><i class="fas fa-arrow-right"></i> Ask your pharmacist if you have concerns about your combination.</div>' +
+        '</div>'
+      );
+    } else {
+      safety.findings.forEach(f => {
+        const sevClass = f.severity === "severe" ? "sev-severe" :
+                         f.severity === "moderate" ? "sev-moderate" :
+                         f.severity === "mild" ? "sev-mild" : "sev-info";
+        const label = f.label || (f.severity || "info");
+        parts.push(
+          '<div class="finding ' + sevClass + '">' +
+            '<div class="finding-head">' +
+              '<span class="status-badge ' + (f.severity === "severe" ? "sb-possible" : "sb-info") + '">' + Utils.escapeHTML(label) + '</span>' +
+              (f.type === "duplicate" ? statusBadge("possible") : '') +
+            '</div>' +
+            '<div class="finding-title">' + Utils.escapeHTML(f.title) + '</div>' +
+            '<div class="finding-detail">' + Utils.escapeHTML(f.detail || "") + '</div>' +
+            (f.mechanism ? '<div class="finding-mechanism">' + Utils.escapeHTML(f.mechanism) + '</div>' : '') +
+            '<div class="finding-source">' +
+              '<i class="fas fa-book"></i> Source: ' + Utils.escapeHTML(f.sourceName || "Unknown") +
+              (f.sourceRef ? ' · ' + Utils.escapeHTML(f.sourceRef) : '') +
+            '</div>' +
+            '<div class="finding-next"><i class="fas fa-arrow-right"></i> ' + Utils.escapeHTML(f.nextStep || "Review with a clinician or pharmacist.") + '</div>' +
+          '</div>'
+        );
+      });
+    }
+
+    // Unmatched meds
+    if (safety.unmatched.length > 0) {
+      parts.push('<h4><i class="fas fa-circle-question"></i> Unable to check</h4>');
+      safety.unmatched.forEach(m => {
+        parts.push(
+          '<div class="finding sev-unknown">' +
+            '<div class="finding-title">' + Utils.escapeHTML(m.raw) + '</div>' +
+            '<div class="finding-detail">This medication could not be verified (' + Utils.escapeHTML(m.identitySource) + '), so it was not screened against the demonstration dataset.</div>' +
+            '<div class="finding-next"><i class="fas fa-arrow-right"></i> Verify the medication name and ask a pharmacist about interactions.</div>' +
+          '</div>'
+        );
+      });
+    }
+
+    el.innerHTML = parts.join("");
+
+    // Coverage panel
+    const cov = document.getElementById("coverageInfo");
+    cov.innerHTML =
+      '<p style="font-size:0.85rem;line-height:1.6;color:#3a4c62;">' +
+      '<strong>Dataset in use:</strong> CircadianRx demonstration interaction dataset.<br>' +
+      '<strong>Pairs included:</strong> ' + safety.datasetSize + '<br>' +
+      '<strong>Medications screened in this run:</strong> ' + safety.checkedPairs + '<br>' +
+      '<strong>Coverage limitation:</strong> This is <em>not</em> a validated clinical interaction database. It does not cover most drugs. ' +
+      'Absence of a finding is <em>not</em> evidence of safety.' +
+      '</p>' +
+      '<p style="font-size:0.82rem;line-height:1.6;color:#3a4c62;margin-top:0.7rem;">' +
+      '<strong>RxNorm</strong> is used only to verify that a medication name exists. RxNorm does not provide comprehensive interaction screening.' +
+      '</p>';
+  }
+
+  /* ---------- render timing ---------- */
+  function renderTiming(resolvedMeds, timing) {
+    // shows in overview summary + evidence panel
+    const parts = [];
+    resolvedMeds.forEach((m, i) => {
+      const t = timing[i];
+      const cls = t.state === "prescribed" ? "sev-info" :
+                  t.state === "evidence" ? "sev-info" :
+                  "sev-unknown";
+      const badge = t.state === "prescribed" ? statusBadge("prescribed") :
+                    t.state === "evidence" ? statusBadge("evidence") :
+                    statusBadge("insufficient");
+      parts.push(
+        '<div class="finding ' + cls + '">' +
+          '<div class="finding-head">' +
+            badge +
+          '</div>' +
+          '<div class="finding-title">' + Utils.escapeHTML(m.raw) + ' — ' + Utils.escapeHTML(t.label) + '</div>' +
+          '<div class="finding-detail">' + Utils.escapeHTML(t.detail) + '</div>' +
+          (t.evidence ?
+            '<div class="finding-source"><i class="fas fa-book"></i> ' +
+              Utils.escapeHTML(t.evidence.sourceName) + ' · ' + Utils.escapeHTML(t.evidence.sourceRef) +
+            '</div>' +
+            '<div class="finding-source" style="font-style:normal;"><i class="fas fa-triangle-exclamation"></i> Limitation: ' + Utils.escapeHTML(t.evidence.limitations) + '</div>'
+            : '') +
+          '<div class="finding-next"><i class="fas fa-arrow-right"></i> ' + Utils.escapeHTML(t.note) + '</div>' +
+        '</div>'
+      );
+    });
+    return parts.join("");
+  }
+
+  /* ---------- render schedule ---------- */
+  function renderSchedule(events) {
+    const el = document.getElementById("scheduleView");
+    if (events.length === 0) {
+      el.innerHTML = '<div class="empty-state"><i class="fas fa-calendar"></i><p>No schedule events yet.</p></div>';
+      return;
+    }
+    let rows = "";
+    events.forEach((ev, i) => {
+      const sel = document.createElement("select");
+      const status = state.doseStatus.get(i) || ev.status || "upcoming";
+      if (ev.origin === "unspecified") {
+        rows +=
+          '<tr>' +
+            '<td class="sched-time">—</td>' +
+            '<td>' + Utils.escapeHTML(ev.medRaw) + '</td>' +
+            '<td><span class="status-badge sb-unknown">No time</span></td>' +
+            '<td><span style="font-size:0.75rem;color:#7d8fa5;">' + Utils.escapeHTML(ev.constraintNote) + '</span></td>' +
+            '<td>—</td>' +
+          '</tr>';
+        return;
+      }
+      const options = ["upcoming", "taken", "missed", "delayed"].map(s =>
+        '<option value="' + s + '"' + (s === status ? ' selected' : '') + '>' + s.charAt(0).toUpperCase() + s.slice(1) + '</option>'
+      ).join("");
+      const originBadge = ev.origin === "prescribed" ?
+        statusBadge("prescribed") : statusBadge("possible");
+      rows +=
+        '<tr>' +
+          '<td class="sched-time">' + Utils.escapeHTML(ev.timeLabel) + '</td>' +
+          '<td>' + Utils.escapeHTML(ev.medRaw) + '</td>' +
+          '<td>' + originBadge + '</td>' +
+          '<td><select class="sched-status-select ' + status + '" data-event="' + i + '" aria-label="Dose status for ' + Utils.escapeHTML(ev.medRaw) + '">' + options + '</select></td>' +
+          '<td><span style="font-size:0.72rem;color:#7d8fa5;">' + Utils.escapeHTML(ev.constraintNote || ev.originLabel) + '</span></td>' +
+        '</tr>';
+    });
+    el.innerHTML =
+      '<table class="sched-table">' +
+        '<thead><tr><th>Time</th><th>Medication</th><th>Origin</th><th>Status</th><th>Note</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody>' +
+      '</table>' +
+      '<p style="font-size:0.74rem;color:var(--muted);margin-top:0.7rem;line-height:1.5;">' +
+        'Status changes are stored in memory for this session only. Reminders are not implemented. ' +
+        'If you miss a dose, follow the official medication instructions or ask a pharmacist — do not double up.' +
+      '</p>';
+
+    el.querySelectorAll("select.sched-status-select").forEach(sel => {
+      sel.addEventListener("change", e => {
+        const i = parseInt(e.target.getAttribute("data-event"), 10);
+        const val = e.target.value;
+        state.doseStatus.set(i, val);
+        e.target.className = "sched-status-select " + val;
+      });
+    });
+  }
+
+  /* ---------- render conflicts ---------- */
+  function renderConflicts(conflicts) {
+    const el = document.getElementById("conflictView");
+    if (conflicts.length === 0) {
+      el.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle"></i><p>No conflicts detected between scheduled events and entered constraints.</p></div>';
+      return;
+    }
+    el.innerHTML = conflicts.map(c => {
+      const cls = c.severity === "high" ? "severity-high" : c.severity === "low" ? "severity-low" : "";
+      return (
+        '<div class="conflict-item ' + cls + '">' +
+          '<strong>' + Utils.escapeHTML(c.title) + '</strong>' +
+          '<div style="margin-top:0.3rem;">' + Utils.escapeHTML(c.detail) + '</div>' +
+          '<div class="conflict-constraint"><i class="fas fa-link"></i> Constraint: ' + Utils.escapeHTML(c.constraint) + '</div>' +
+          '<div class="finding-next" style="margin-top:0.4rem;"><i class="fas fa-arrow-right"></i> ' + Utils.escapeHTML(c.nextStep) + '</div>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  /* ---------- render overview + evidence ---------- */
+  function renderOverview(summaryItems, safety, events) {
+    const el = document.getElementById("overviewSummary");
+    el.innerHTML =
+      '<ul class="explain-list">' +
+        summaryItems.map(it =>
+          '<li><i class="fas ' + it.icon + '"></i><div><strong>' + Utils.escapeHTML(it.title) + '</strong> ' + Utils.escapeHTML(it.text) + '</div></li>'
+        ).join("") +
+      '</ul>';
+
+    // evidence panel
+    const ev = document.getElementById("evidencePanel");
+    const evItems = summaryItems.map(it =>
+      '<li><i class="fas ' + it.icon + '"></i><div><strong>' + Utils.escapeHTML(it.title) + '</strong> ' + Utils.escapeHTML(it.text) + '</div></li>'
+    ).join("");
+    ev.innerHTML = '<ul class="explain-list">' + evItems + '</ul>';
+  }
+
+  function renderEvidenceDetails(resolvedMeds, timing, safety) {
+    const el = document.getElementById("evidencePanel");
+    const parts = [];
+    parts.push('<h4 style="margin-top:0"><i class="fas fa-list-check"></i> Findings &amp; sources</h4>');
+    if (safety.findings.length === 0) {
+      parts.push('<p style="font-size:0.85rem;color:#3a4c62;line-height:1.55;">No interaction finding returned by the limited demonstration dataset. This is not a safety guarantee.</p>');
+    } else {
+      safety.findings.forEach(f => {
+        parts.push(
+          '<div class="finding sev-' + (f.severity || "info") + '">' +
+            '<div class="finding-title">' + Utils.escapeHTML(f.title) + '</div>' +
+            '<div class="finding-source"><i class="fas fa-book"></i> ' + Utils.escapeHTML(f.sourceName || "Unknown") +
+              (f.sourceRef ? ' · ' + Utils.escapeHTML(f.sourceRef) : '') + '</div>' +
+          '</div>'
+        );
+      });
+    }
+    parts.push('<h4><i class="fas fa-hourglass-half"></i> Timing classification &amp; sources</h4>');
+    parts.push(renderTiming(resolvedMeds, timing));
+    el.innerHTML = parts.join("");
+  }
+
+  /* ---------- tab switching ---------- */
+  function initTabs() {
+    const tabs = Array.from(document.querySelectorAll(".tab"));
+    const select = document.getElementById("section-select");
+    select.addEventListener("change", () => tabs.find(tab => tab.dataset.tab === select.value).click());
+    tabs.forEach((btn, index) => {
+      const panelId = "panel-" + btn.dataset.tab;
+      btn.id = "nav-" + btn.dataset.tab;
+      btn.setAttribute("aria-controls", panelId);
+      btn.tabIndex = btn.classList.contains("active") ? 0 : -1;
+      document.getElementById(panelId).setAttribute("aria-labelledby", btn.id);
+      btn.addEventListener("keydown", event => {
+        const next = { ArrowDown: (index + 1) % tabs.length, ArrowUp: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        tabs[next].click();
+        tabs[next].focus();
+      });
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => {
+          b.classList.remove("active");
+          b.tabIndex = -1;
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        const id = btn.getAttribute("data-tab");
+        btn.tabIndex = 0;
+        select.value = id;
+        document.getElementById("current-section").textContent = btn.textContent.trim();
+        window.scrollTo(0, 0);
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        document.getElementById("panel-" + id).classList.add("active");
+      });
+    });
+  }
+
+  /* ---------- privacy note ---------- */
+  function initPrivacyNote() {
+    const note = document.getElementById("privacyNote");
+    if (navigator.onLine === false) {
+      note.textContent = " You are currently offline — RxNorm lookup will be unavailable; identification results will reflect that.";
+    }
+  }
+
+  /* ---------- main analysis ---------- */
+  async function analyze() {
+    const btn = document.getElementById("analyzeBtn");
+    const status = document.getElementById("statusMsg");
+    btn.disabled = true;
+    status.className = "status-msg";
+    status.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Validating inputs &amp; resolving medication names…';
+
+    try {
+      readMedsFromDOM();
+
+      // Validate numeric fields
+      const sleepStartCheck = validateNumberInput("sleep_start", 0, 23, true);
+      const sleepEndCheck = validateNumberInput("sleep_end", 0, 23, true);
+      const ageCheck = validateNumberInput("age", 1, 120, false);
+      if (!sleepStartCheck.ok || !sleepEndCheck.ok || !ageCheck.ok) {
+        status.className = "status-msg err";
+        status.innerHTML = '<i class="fas fa-exclamation-circle"></i> Please correct the highlighted fields.';
+        return;
+      }
+
+      // Validate medication names present
+      const nonEmpty = state.meds.filter(m => m.name.trim().length > 0);
+      if (nonEmpty.length === 0) {
+        status.className = "status-msg warn";
+        status.innerHTML = '<i class="fas fa-exclamation-circle"></i> Enter at least one medication name.';
+        return;
+      }
+
+      // guard against absurdly long / non-string names
+      const tooLong = nonEmpty.find(m => m.name.length > 120);
+      if (tooLong) {
+        status.className = "status-msg err";
+        status.innerHTML = '<i class="fas fa-exclamation-circle"></i> One or more medication names are too long.';
+        return;
+      }
+
+      const sleepStart = sleepStartCheck.value;
+      const sleepEnd = sleepEndCheck.value;
+      const workPattern = document.getElementById("workPattern").value;
+
+      // Resolve each medication (sequential to avoid hammering RxNorm)
+      const resolved = [];
+      for (let i = 0; i < nonEmpty.length; i++) {
+        status.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Resolving medication ' + (i + 1) + ' of ' + nonEmpty.length + '…';
+        // eslint-disable-next-line no-await-in-loop
+        const r = await MedicationResolver.resolve(nonEmpty[i]);
+        resolved.push(r);
+      }
+
+      // Timing classification
+      const timing = resolved.map(m => TimingEngine.classify(m));
+
+      // Safety screening
+      const safety = InteractionService.screen(resolved);
+
+      // Schedule
+      const events = SchedulePlanner.build(resolved, timing, sleepStart, sleepEnd);
+
+      // Conflicts
+      const conflicts = ConflictDetector.detect(events, sleepStart, sleepEnd);
+
+      // Explanation
+      const summary = ExplanationService.buildSummary(resolved, timing, safety, conflicts, {
+        sleepStart, sleepEnd, workPattern
+      });
+
+      // Save state
+      state.resolved = resolved;
+      state.timing = timing;
+      state.safety = safety;
+      state.events = events;
+      state.conflicts = conflicts;
+
+      // Render all
+      renderSafety(safety, resolved);
+      renderSchedule(events);
+      renderConflicts(conflicts);
+      renderOverview(summary, safety, events);
+      renderEvidenceDetails(resolved, timing, safety);
+      drawWheel(sleepStart, sleepEnd, events);
+
+      status.className = "status-msg ok";
+      const verifiedCount = resolved.filter(m => m.identityStatus === "verified").length;
+      status.innerHTML =
+        '<i class="fas fa-check-circle"></i> Analyzed ' + resolved.length + ' medication(s) · ' +
+        verifiedCount + ' verified · ' +
+        safety.findings.length + ' finding(s) in limited demo dataset.';
+
+      // Switch to safety tab on success
+      const safetyTab = document.querySelector('.tab[data-tab="safety"]');
+      if (safetyTab) safetyTab.click();
+
+    } catch (err) {
+      status.className = "status-msg err";
+      status.innerHTML = '<i class="fas fa-exclamation-circle"></i> Analysis failed: ' +
+                         Utils.escapeHTML(String(err && err.message ? err.message : err)) +
+                         '. Please try again.';
+    } finally {
+      // Always reset loading state
+      btn.disabled = false;
+    }
+  }
+
+  /* ---------- reset ---------- */
+  function resetDemo() {
+    state.meds = DemoData.demoMedications.map(m => ({ ...m }));
+    state.resolved = [];
+    state.timing = [];
+    state.safety = null;
+    state.events = [];
+    state.conflicts = [];
+    state.doseStatus.clear();
+    document.getElementById("sleep_start").value = DemoData.demoSleepStart;
+    document.getElementById("sleep_end").value = DemoData.demoSleepEnd;
+    document.getElementById("age").value = "";
+    document.getElementById("workPattern").value = "day";
+    document.getElementById("cond_diabetes").checked = false;
+    document.getElementById("cond_hypertension").checked = false;
+    document.getElementById("cond_cvd").checked = false;
+    renderMedList();
+
+    document.getElementById("overviewSummary").innerHTML =
+      '<div class="empty-state"><i class="fas fa-arrow-left"></i><p>Demo data loaded. Review <strong>My medications</strong> and run analysis.</p></div>';
+    document.getElementById("safetyReport").innerHTML =
+      '<div class="empty-state"><i class="fas fa-shield-halved"></i><p>Run analysis to screen for known interactions.</p></div>';
+    document.getElementById("coverageInfo").innerHTML =
+      '<div class="empty-state"><i class="fas fa-book"></i><p>Coverage details appear after analysis.</p></div>';
+    document.getElementById("scheduleView").innerHTML =
+      '<div class="empty-state"><i class="fas fa-calendar"></i><p>Run analysis to build your schedule.</p></div>';
+    document.getElementById("conflictView").innerHTML =
+      '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>Conflicts appear after analysis.</p></div>';
+    document.getElementById("evidencePanel").innerHTML =
+      '<div class="empty-state"><i class="fas fa-book"></i><p>Evidence records appear after analysis.</p></div>';
+    document.getElementById("statusMsg").innerHTML = "";
+    drawWheel(DemoData.demoSleepStart, DemoData.demoSleepEnd, []);
+  }
+
+  /* ---------- init ---------- */
+  function init() {
+    initTabs();
+    initPrivacyNote();
+    resetDemo();
+    document.getElementById("addMedBtn").addEventListener("click", addMed);
+    document.getElementById("analyzeBtn").addEventListener("click", analyze);
+    document.getElementById("resetBtn").addEventListener("click", resetDemo);
+    // Remove any pre-existing meds to start clean (resetDemo already sets them)
+  }
+
+  function getAgentInputs() {
+    readMedsFromDOM();
+    const meds = state.meds.filter(m => m.name);
+    const resolved = meds.map(entry => {
+      const previous = state.resolved.find(m => m.raw === entry.name);
+      if (previous) return { ...previous, entry };
+      const key = entry.name.toLowerCase();
+      const alias = Object.hasOwn(DemoData.aliasMap, key) ? DemoData.aliasMap[key] : null;
+      return { raw: entry.name, normalized: Utils.normalizeName(alias || entry.name),
+        activeIngredient: alias, identityStatus: alias ? "verified" : "unchecked",
+        identitySource: alias ? "Demo alias map (limited)" : "Typed name only", entry };
+    });
+    return { resolved, sleepStart: document.getElementById("sleep_start").valueAsNumber,
+      sleepEnd: document.getElementById("sleep_end").valueAsNumber };
+  }
+  return { init, getAgentInputs };
+})();
+
+document.addEventListener("DOMContentLoaded", () => UI.init());
+</script>
+
+<script src="agent.js"></script>
+</body>
+</html>

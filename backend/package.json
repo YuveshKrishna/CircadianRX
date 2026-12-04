@@ -1,0 +1,20 @@
+{
+  "name": "circadianrx-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node scripts/demo.js",
+    "demo:live": "node scripts/demo.js --live",
+    "test:tools": "node --test scripts/tools.test.js"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "dotenv": "^17.0.0",
+    "express": "^5.1.0"
+  }
+}

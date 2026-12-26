@@ -37,8 +37,9 @@ async function rxnormLookup(name) {
 /**
  * Resolve one medication entry. Never invents timing.
  * Returns identity with verification status and source.
+ * Pass { lookup: false } to stay on this computer and skip the RxNorm request.
  */
-async function resolve(entry) {
+async function resolve(entry, { lookup = true } = {}) {
   const raw = entry.name.trim();
   const normalized = Utils.normalizeName(raw);
   const aliasTarget = DemoData.aliasMap[raw.toLowerCase()];
@@ -61,7 +62,8 @@ async function resolve(entry) {
   // 2) RxNorm terminology lookup
   let rx = null;
   let rxError = null;
-  try {
+  if (!lookup) rxError = "lookup not performed";
+  else try {
     rx = await rxnormLookup(raw);
   } catch (e) {
     rxError = (e && e.name === "AbortError") ? "timeout" : "network error";

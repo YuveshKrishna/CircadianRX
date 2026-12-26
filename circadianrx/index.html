@@ -20,6 +20,7 @@
     <button class="tab" role="tab" aria-selected="false" data-tab="safety"><i class="fas fa-shield-halved"></i><span>Safety report</span></button>
     <button class="tab" role="tab" aria-selected="false" data-tab="schedule"><i class="fas fa-calendar-check"></i><span>Daily schedule</span></button>
     <button class="tab" role="tab" aria-selected="false" data-tab="evidence"><i class="fas fa-book-medical"></i><span>Evidence &amp; settings</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="activity"><i class="fas fa-history"></i><span>Agent activity</span></button>
   </div>
 
     <label class="compact-nav">Section
@@ -27,6 +28,7 @@
         <option value="agent">Review agent</option><option value="overview">Overview</option>
         <option value="medications">My medications</option><option value="safety">Safety report</option>
         <option value="schedule">Daily schedule</option><option value="evidence">Evidence &amp; settings</option>
+        <option value="activity">Agent activity</option>
       </select>
     </label>
     <div class="rail-foot"><i class="fas fa-flask" aria-hidden="true"></i> Educational prototype</div>
@@ -58,8 +60,16 @@
                   <button type="submit" class="ask-button">Ask agent <span aria-hidden="true">↑</span></button>
                 </div>
               </div>
+              <p id="agent-photo-row" class="agent-photo" hidden>
+                <label class="photo-label" for="agent-photo"><i class="fas fa-paperclip" aria-hidden="true"></i> Attach a label photo</label>
+                <input type="file" id="agent-photo" class="sr-only" accept="image/*">
+                <span id="agent-photo-name" role="status"></span>
+                <button type="button" id="agent-photo-remove" class="link-button" hidden>Remove photo</button>
+              </p>
               <p id="agent-mode-note" class="agent-note"></p>
+              <button type="button" id="agent-conversation" class="link-button" hidden>Start a new conversation</button>
             </form>
+            <p id="agent-live" class="sr-only" role="status"></p>
           </section>
           <div id="agent-output" aria-live="polite" aria-atomic="true"></div>
           <h2 class="action-heading">Quick checks</h2>
@@ -246,7 +256,17 @@
             <tr>
               <td><strong>Sleep times, age, work pattern, conditions</strong></td>
               <td>Your browser only</td>
-              <td>Used locally to build the routine wheel and schedule. Not transmitted.</td>
+              <td>Used locally to build the routine wheel and schedule. The one exception is sleep hours when you ask the server agent.</td>
+            </tr>
+            <tr>
+              <td><strong>Server agent: question, photo, medication names, strengths, instructions, sleep hours</strong></td>
+              <td>The CircadianRx server you opened this page from. With Claude configured, also Claude (Anthropic). Names may go to RxNorm and openFDA</td>
+              <td>Sent only when you ask in server agent mode. Age, conditions and notes are never included. Photos are not stored by the server.</td>
+            </tr>
+            <tr>
+              <td><strong>Server agent: history, memory, saved reports</strong></td>
+              <td>A database on that server</td>
+              <td>Not encrypted. Review or delete everything under Agent activity.</td>
             </tr>
             <tr>
               <td><strong>Dose status (taken / missed / delayed)</strong></td>
@@ -261,7 +281,7 @@
           </tbody>
         </table>
         <p style="font-size:0.78rem;color:var(--muted);margin-top:0.8rem;line-height:1.55;">
-          The built-in agent runs in your browser. In Ollama mode, the question you type is sent to the local model service on this computer. The medication form and report stay in your browser. Browser storage is not encrypted medical-record storage.
+          The built-in mode runs in your browser. In Ollama mode, the question you type is sent to the local model service on this computer. In both of these modes, the medication form and report stay in your browser. Browser storage is not encrypted medical-record storage.
         </p>
       </div>
     </div>
@@ -281,6 +301,11 @@
             <td><strong>Limited demonstration data only.</strong> Covers a small set of pairs. Not comprehensive. Not a validated clinical interaction database.</td>
           </tr>
           <tr>
+            <td><strong>openFDA drug labels</strong></td>
+            <td>Label sections quoted by the server agent</td>
+            <td>Live API. One manufacturer's US label, which may differ from your product. Reference text, not advice for you.</td>
+          </tr>
+          <tr>
             <td><strong>Cited literature (per entry)</strong></td>
             <td>Chronotherapy timing rationale</td>
             <td>Individual citations shown per medication. Not independently verified in this prototype.</td>
@@ -290,6 +315,62 @@
     </div>
     <div class="btn-row">
       <button class="btn-secondary" id="resetBtn" type="button"><i class="fas fa-rotate-left"></i> Reset demo data</button>
+    </div>
+  </section>
+
+  <!-- ============ AGENT ACTIVITY TAB ============ -->
+  <section class="tab-panel" id="panel-activity" role="tabpanel">
+    <header class="page-intro"><h1>Agent activity</h1><p>See what the server agent did, what it remembers, and how it may act.</p></header>
+    <div class="panel" id="server-missing">
+      <h3><i class="fas fa-circle-info"></i> The server agent is not running</h3>
+      <p>Start it from the <code>backend</code> folder with <code>npm start</code>, then open the address it prints. The built-in and Ollama modes work without it.</p>
+    </div>
+    <form class="panel" id="server-signin" hidden>
+      <h3><i class="fas fa-lock"></i> Sign in to this server</h3>
+      <div class="input-group"><label for="server-token">Access token</label><input type="password" id="server-token" autocomplete="current-password" required></div>
+      <div class="btn-row"><button type="submit" class="ask-button">Sign in</button></div>
+      <p class="status-msg" id="signin-message" role="alert"></p>
+    </form>
+    <p class="status-msg" id="activity-message" role="status"></p>
+    <div id="server-content" hidden>
+      <div class="results-grid">
+        <div>
+          <div class="panel">
+            <h3><i class="fas fa-history"></i> Review history</h3>
+            <ul id="history-list" class="record-list"></ul>
+            <div class="btn-row"><button type="button" class="btn-secondary" id="history-clear">Delete all history</button></div>
+          </div>
+          <div class="panel">
+            <h3><i class="fas fa-gauge-high"></i> Last 30 days</h3>
+            <div id="metrics-view"></div>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <h3><i class="fas fa-database"></i> Memory</h3>
+            <p class="agent-note">The agent adds a memory only after you approve it. You can also add one here.</p>
+            <ul id="memory-list" class="record-list"></ul>
+            <form id="memory-form" class="memory-form">
+              <select id="memory-kind" aria-label="Kind of memory"><option value="preference">Preference</option><option value="fact">Fact</option><option value="lesson">Lesson</option></select>
+              <input type="text" id="memory-content" maxlength="300" required aria-label="New memory" placeholder="For example: keep explanations short">
+              <button type="submit" class="btn-secondary">Add</button>
+            </form>
+            <div class="btn-row"><button type="button" class="btn-secondary" id="memory-clear">Delete all memories</button></div>
+          </div>
+          <div class="panel">
+            <h3><i class="fas fa-book"></i> Saved reports</h3>
+            <ul id="report-list" class="record-list"></ul>
+          </div>
+          <form class="panel" id="agent-settings">
+            <h3><i class="fas fa-list-check"></i> What the agent may do</h3>
+            <label class="setting"><input type="checkbox" id="set-memory"> <span>Use memory, and ask me before saving to it</span></label>
+            <label class="setting"><input type="checkbox" id="set-history"> <span>Look at earlier reviews when they are relevant</span></label>
+            <label class="setting"><input type="checkbox" id="set-lookups"> <span>Look up medication names in RxNorm and labels in openFDA</span></label>
+            <label class="setting"><span>Explanations</span> <select id="set-detail"><option value="plain">Short and plain</option><option value="detailed">Detailed</option></select></label>
+          </form>
+          <button type="button" class="btn-secondary" id="server-signout" hidden>Sign out</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -745,18 +826,25 @@ const SchedulePlanner = (() => {
     return events;
   }
 
+  function explicitTime(match) {
+    let hour = parseInt(match[1], 10);
+    if (match[3] && hour >= 1 && hour <= 12) hour = hour % 12 + (match[3].toLowerCase() === "p" ? 12 : 0);
+    return { hour, note: "Extracted explicit time from instruction." };
+  }
+
   function parseInstructionTime(text) {
     const lower = text.toLowerCase();
+    // An explicit HH:MM wins over words such as "evening", which only map to an example hour.
+    const clock = text.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?:\s*([ap])\.?m\b)?/i);
+    if (clock) return explicitTime(clock);
     // "morning" / "evening" / "night" / "bedtime" style
     if (/\bmorning\b/.test(lower)) return { hour: 8, note: "Extracted from text: \"morning\"." };
     if (/\bevening\b/.test(lower)) return { hour: 20, note: "Extracted from text: \"evening\"." };
     if (/\bbedtime\b/.test(lower) || /\bat night\b/.test(lower)) return { hour: 22, note: "Extracted from text: \"bedtime/night\"." };
     if (/\bnoon\b/.test(lower) || /\bmidday\b/.test(lower)) return { hour: 12, note: "Extracted from text: \"noon\"." };
-    // explicit HH:MM
-    const m = text.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
-    if (m) {
-      return { hour: parseInt(m[1], 10), note: "Extracted explicit time from instruction." };
-    }
+    // HH.MM is checked last because "2.50 mg" has the same shape as a time.
+    const dotted = text.match(/\b([01]?\d|2[0-3])\.([0-5]\d)\b(?:\s*([ap])\.?m\b)?(?!\s*(?:mg|mcg|ml|g)\b)/i);
+    if (dotted) return explicitTime(dotted);
     // "once daily" etc. — no time
     return { hour: null, note: "No clear clock time in the instruction text." };
   }
@@ -1596,12 +1684,20 @@ const UI = (() => {
     return { resolved, sleepStart: document.getElementById("sleep_start").valueAsNumber,
       sleepEnd: document.getElementById("sleep_end").valueAsNumber };
   }
-  return { init, getAgentInputs };
+  /** Append entries the user approved in a server review. Blank rows are dropped first. */
+  function addEntries(entries) {
+    readMedsFromDOM();
+    state.meds = state.meds.filter(m => m.name || m.instructions || m.form || m.notes);
+    state.meds.push(...entries.map(({ name, form, instructions }) => ({ name, form, instructions, notes: "" })));
+    renderMedList();
+  }
+  return { init, getAgentInputs, addEntries };
 })();
 
 document.addEventListener("DOMContentLoaded", () => UI.init());
 </script>
 
+<script src="server-agent.js"></script>
 <script src="agent.js"></script>
 </body>
 </html>

@@ -32,3 +32,5 @@ Use one tool session per review. The application can choose any tool with the re
 A top-level `insufficient_evidence` result may still carry sourced individual findings. Inspect the status on each finding or event. `ok` means the operation returned supported output within its documented scope. A schedule result describes the prototype's hour-level placement. An example time of day is not a confirmed prescription time. An instruction reference points to the text supplied to the resolver. It does not independently verify that text.
 
 A session holds original tool results in memory. Pass their IDs to dependent calls. The executor validates arguments against the published schemas. A missing prerequisite yields `insufficient_evidence`. A malformed call yields `invalid_request`. After `ask_user`, subsequent calls return the pending question. Once the application receives the user's reply, it can call `review.resume()` and supply that reply to the planner.
+
+The review agent adds more tools and the approval and retry rules in `catalog.js` and `registry.js`. See the [server README](../../README.md).

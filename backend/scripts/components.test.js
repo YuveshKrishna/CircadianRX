@@ -92,14 +92,17 @@ test("drug labels are requested safely and quoted with a source", async () => {
   const setId = "0cbce382-9c88-4f58-ae0f-532a841e8f95";
   const urls = [];
   const reply = (status, body) => async url => { urls.push(new URL(url)); return { ok: status === 200, status, json: async () => body }; };
-  const label = (generic, extra) => ({ set_id: setId, effective_time: "20240131", openfda: { generic_name: [generic], brand_name: ["B"] }, ...extra });
-  const found = await fetchLabelSection({ drug: 'Warfarin" OR 1', section: "interactions" }, undefined, reply(200, { results: [
-    label("WARFARIN OR 1 AND OTHER", { drug_interactions: ["combination"] }), label("WARFARIN OR 1", { drug_interactions: ["<b>7</b> " + "x".repeat(7000)] })] }));
+  const label = (generic, extra) => ({ set_id: setId, effective_time: "20240131", openfda: { generic_name: [generic], brand_name: ["B"], substance_name: generic.split(" AND ") }, ...extra });
+  const found = await fetchLabelSection({ drug: 'Warfarin" (*)', section: "interactions" }, undefined, reply(200, { results: [
+    label("OTHER AND WARFARIN SODIUM", { drug_interactions: ["combination"] }), label("WARFARIN SODIUM", { drug_interactions: ["<b>7</b> " + "x".repeat(7000)] })] }));
   assert.equal(urls[0].origin, "https://api.fda.gov");
-  assert.equal(urls[0].searchParams.get("search"), '(openfda.generic_name:"warfarin or 1" OR openfda.brand_name:"warfarin or 1")');
+  assert.equal(urls[0].searchParams.get("search"), '(openfda.generic_name:"warfarin" OR openfda.brand_name:"warfarin") AND _exists_:(drug_interactions OR ask_doctor_or_pharmacist)');
   assert.deepEqual([found.status, found.labelDate, found.truncated], ["ok", "2024-01-31", true]);
   assert.match(found.text, /^7 x/);
   assert.match(found.sourceUrl, new RegExp(setId));
+  assert.match(found.sourceRef, /label for B /);
+  const combination = await fetchLabelSection({ drug: "metformin", section: "interactions" }, undefined, reply(200, { results: [label("SITAGLIPTIN AND METFORMIN", { ask_doctor_or_pharmacist: ["text"] })] }));
+  assert.match(combination.limitation, /combines SITAGLIPTIN, METFORMIN/);
   assert.equal((await fetchLabelSection({ drug: "x", section: "warnings" }, undefined, reply(404, {}))).status, "insufficient_evidence");
   assert.equal((await fetchLabelSection({ drug: "x", section: "warnings" }, undefined, reply(200, { results: [label("X", {})] }))).status, "insufficient_evidence");
   await assert.rejects(fetchLabelSection({ drug: "x", section: "warnings" }, undefined, reply(503, {})), error => error.recoverable);

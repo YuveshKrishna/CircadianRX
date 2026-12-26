@@ -91,7 +91,8 @@ The agent loop is hosted here on the Messages API. The project already had tool 
 | Browser: phone width (390 px) | Pass: no sideways scrolling |
 | Package audit | No known vulnerabilities |
 | Live Claude | **Not tested.** No credentials were available. The real SDK was tested against a local stand-in |
-| Live RxNorm and openFDA | **Not tested.** Both were blocked in the build environment |
+| Live RxNorm | Pass: names checked directly and in a full review through the server |
+| Live openFDA | Pass: eight drug and brand lookups. This run exposed a wrong product choice for metformin and missing interaction text for over-the-counter drugs. Both are fixed |
 | Ollama chat mode and real embeddings | **Not tested** |
 
 The browser checks were run by hand-started scripts and are not part of the repository.
@@ -100,10 +101,11 @@ The browser checks were run by hand-started scripts and are not part of the repo
 
 **Limitations**
 
-- The dataset holds a handful of illustrative interaction pairs. It cannot establish that a list is safe, and nothing here has had clinical validation.
+- The dataset holds three illustrative interaction pairs. It cannot establish that a list is safe, and nothing here has had clinical validation.
 - The wording check for treatment advice uses patterns. It backs up Claude's instructions and can miss or wrongly reject a sentence.
 - An entry with several daily times is placed once in the schedule, at the first time read. This was already the case.
 - The server is designed for one person. Data is stored unencrypted.
+- A label lookup quotes one product. For a generic name, several manufacturers' labels exist and the server picks one that has that single ingredient.
 - Cost figures are estimates from a price table in the code.
 
 **Recommended next, in order**

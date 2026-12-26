@@ -135,10 +135,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function clear() {
     pending?.abort();
     pending = null;
+    ServerAgent.reset();
     output.replaceChildren();
-    form.querySelector("button").disabled = false;
+    form.querySelector("[type=submit]").disabled = false;
   }
   function modeNote() {
+    if (ServerAgent.isActive()) { byId("agent-mode-note").textContent = ServerAgent.note(); return; }
     byId("agent-mode-note").textContent = mode.value === "ollama"
       ? "Only your typed question goes to Ollama on this computer. Requires the local qwen2.5:1.5b model and opening this app from localhost."
       : "Questions are processed in your browser using the current list.";
@@ -164,10 +166,11 @@ document.addEventListener("DOMContentLoaded", () => {
     clear();
     const prompt = question.value.trim();
     if (!prompt) { output.textContent = "Enter a question or select an example."; return; }
+    if (ServerAgent.isActive()) { ServerAgent.ask(prompt); return; }
     const controller = new AbortController();
     pending = controller;
     const timer = setTimeout(() => controller.abort(), 90000);
-    form.querySelector("button").disabled = true;
+    form.querySelector("[type=submit]").disabled = true;
     output.textContent = "Selecting review tools…";
     try {
       const steps = mode.value === "ollama" ? await ReviewAgent.modelPlan(prompt, controller.signal) : ReviewAgent.localPlan(prompt);
@@ -189,7 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
         : "The review could not finish. Check your medication entries and try again.";
     } finally {
       clearTimeout(timer);
-      if (pending === controller) { pending = null; form.querySelector("button").disabled = false; }
+      if (pending === controller) { pending = null; form.querySelector("[type=submit]").disabled = false; }
     }
   });
 });

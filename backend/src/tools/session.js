@@ -19,7 +19,8 @@ const scheduleSource = "Proto2 SchedulePlanner.build / parseInstructionTime";
 const scheduleLimit = "Prototype display placement. Timing words map to example hours and parsed clock times retain only the hour. Confirm the original instructions before interpreting a displayed time.";
 
 // Each review gets its own store. Only the server can create or dereference IDs.
-export function createToolSession() {
+// allowLookup is read on every call, so a caller can pause RxNorm requests mid-review.
+export function createToolSession({ allowLookup = () => true } = {}) {
   const meds = new Map();
   const timings = new Map();
   const events = new Map();
@@ -31,7 +32,7 @@ export function createToolSession() {
     if (!normalizeName(key) || (key in aliasMap && !Object.hasOwn(aliasMap, key))) {
       return insufficient("A recognizable medication name is required. Ask for the label spelling.");
     }
-    const value = await Resolver.resolve({ name, form: dose, instructions, notes: "" });
+    const value = await Resolver.resolve({ name, form: dose, instructions, notes: "" }, { lookup: allowLookup() });
     const med = "med-" + randomUUID();
     const sourceRef = value.rxnorm ? "RxNorm RxCUI " + value.rxnorm.rxcui :
       value.activeIngredient ? "Proto2 DemoData.aliasMap[" + key + "]" : value.identitySource;

@@ -77,18 +77,25 @@ function build(resolvedMeds, timingResults, sleepStart, sleepEnd) {
   return events;
 }
 
+function explicitTime(match) {
+  let hour = parseInt(match[1], 10);
+  if (match[3] && hour >= 1 && hour <= 12) hour = hour % 12 + (match[3].toLowerCase() === "p" ? 12 : 0);
+  return { hour, note: "Extracted explicit time from instruction." };
+}
+
 function parseInstructionTime(text) {
   const lower = text.toLowerCase();
+  // An explicit HH:MM wins over words such as "evening", which only map to an example hour.
+  const clock = text.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?:\s*([ap])\.?m\b)?/i);
+  if (clock) return explicitTime(clock);
   // "morning" / "evening" / "night" / "bedtime" style
   if (/\bmorning\b/.test(lower)) return { hour: 8, note: "Extracted from text: \"morning\"." };
   if (/\bevening\b/.test(lower)) return { hour: 20, note: "Extracted from text: \"evening\"." };
   if (/\bbedtime\b/.test(lower) || /\bat night\b/.test(lower)) return { hour: 22, note: "Extracted from text: \"bedtime/night\"." };
   if (/\bnoon\b/.test(lower) || /\bmidday\b/.test(lower)) return { hour: 12, note: "Extracted from text: \"noon\"." };
-  // explicit HH:MM
-  const m = text.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
-  if (m) {
-    return { hour: parseInt(m[1], 10), note: "Extracted explicit time from instruction." };
-  }
+  // HH.MM is checked last because "2.50 mg" has the same shape as a time.
+  const dotted = text.match(/\b([01]?\d|2[0-3])\.([0-5]\d)\b(?:\s*([ap])\.?m\b)?(?!\s*(?:mg|mcg|ml|g)\b)/i);
+  if (dotted) return explicitTime(dotted);
   // "once daily" etc. — no time
   return { hour: null, note: "No clear clock time in the instruction text." };
 }

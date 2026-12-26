@@ -4,15 +4,17 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.13"
   },
   "scripts": {
-    "start": "node src/server.js",
-    "test": "node scripts/demo.js",
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "test": "node scripts/demo.js > /dev/null && node --disable-warning=ExperimentalWarning --test \"scripts/*.test.js\"",
+    "demo": "node scripts/demo.js",
     "demo:live": "node scripts/demo.js --live",
     "test:tools": "node --test scripts/tools.test.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "ajv": "^8.20.0",
     "dotenv": "^17.0.0",
     "express": "^5.1.0"

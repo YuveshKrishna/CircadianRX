@@ -4,6 +4,10 @@ Open `index.html` from the `circadianrx` folder and select **Prepare for a pharm
 
 The built-in question interpreter runs entirely in the browser. It uses a small TF-IDF nearest-example classifier to select interaction, name, schedule, or visit-preparation tools. For a visit, the agent runs all three checks and assembles questions from the results. Each request starts from the current list. The interaction tool checks three demonstration pairs and duplicate names. The schedule tool compares explicit HH:MM mentions with the entered sleep window. The original analysis button can query RxNorm for names.
 
+## Optional review agent server
+
+The server adds multi-step reviews, saved history and memory, approvals, drug label lookups and, with Claude credentials, free-form planning and label photos. Start it as described in the [server README](../backend/README.md), then open <http://127.0.0.1:3001/>. The mode menu gains **Review agent**, and **Agent activity** shows its history, memory and permissions. The two modes below keep working with or without the server.
+
 ## Optional local language model
 
 Install [Ollama](https://ollama.com/download) and start its local service. Run `ollama serve` if the service is not already running. Download the model once with `ollama pull qwen2.5:1.5b`.
